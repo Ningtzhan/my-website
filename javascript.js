@@ -46,6 +46,9 @@ document.addEventListener('DOMContentLoaded', function() {
             if (e.target.closest('.track-item')) {
                 return;
             }
+            if (e.target.closest('.lyrics-button')) {
+                return;
+            }
             
             const videoId = this.getAttribute('data-video-id');
             const songName = this.getAttribute('data-song-name');
@@ -65,6 +68,9 @@ document.addEventListener('DOMContentLoaded', function() {
     trackItems.forEach(item => {
         item.addEventListener('click', function(e) {
             e.stopPropagation(); // 防止觸發父元素的點擊事件
+            if (e.target.closest('.lyrics-button')) {
+                return;
+            }
             
             const videoId = this.getAttribute('data-video-id');
             const songName = this.getAttribute('data-song-name');
@@ -76,6 +82,53 @@ document.addEventListener('DOMContentLoaded', function() {
                 this.classList.add('active');
             }
         });
+    });
+
+    const lyricTargets = [
+        ...document.querySelectorAll('.track-item'),
+        ...Array.from(document.querySelectorAll('.song-item')).filter(item => !item.querySelector('.track-item'))
+    ];
+    const lyricsButtonTemplate = document.getElementById('lyricsButtonTemplate');
+
+    lyricTargets.forEach(item => {
+        if (item.querySelector('.lyrics-button')) {
+            return;
+        }
+
+        const button = lyricsButtonTemplate.content.firstElementChild.cloneNode(true);
+        button.setAttribute('aria-label', `查看 ${item.getAttribute('data-song-name')} 歌詞`);
+
+        if (item.classList.contains('track-item')) {
+            item.appendChild(button);
+        } else {
+            const songInfo = item.querySelector('.song-info');
+            (songInfo || item).appendChild(button);
+        }
+    });
+
+    const lyricsDialog = document.getElementById('lyricsDialog');
+    const lyricsTitle = document.getElementById('lyricsTitle');
+    const lyricsContent = document.getElementById('lyricsContent');
+    const closeLyricsButton = lyricsDialog.querySelector('.lyrics-close');
+
+    document.querySelectorAll('.lyrics-button').forEach(button => {
+        button.addEventListener('click', function(e) {
+            e.stopPropagation();
+            const song = this.closest('.track-item, .song-item');
+            lyricsTitle.textContent = song.getAttribute('data-song-name');
+            lyricsContent.textContent = song.getAttribute('data-lyrics') || '歌詞尚未新增。';
+            lyricsDialog.showModal();
+        });
+    });
+
+    closeLyricsButton.addEventListener('click', function() {
+        lyricsDialog.close();
+    });
+
+    lyricsDialog.addEventListener('click', function(e) {
+        if (e.target === lyricsDialog) {
+            lyricsDialog.close();
+        }
     });
 });
 
